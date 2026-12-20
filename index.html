@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+			<meta name="viewport" content="width=device-width, initial-scale=1">
+				<title>Rec Crew - Rankings</title>
+				<script>
+					window.addEventListener("error", function(e){
+					var d = document.createElement("div");
+					d.style.cssText = "position:fixed;top:0;left:0;right:0;background:#b00020;color:#fff;padding:10px;z-index:99;font:14px monospace";
+					d.textContent = "JS error: " + e.message + " (line " + e.lineno + ")";
+					document.body.appendChild(d);
+					});
+				</script>
+				<style>
+					:root{--bg:#0b0d12;--card:#141821;--card2:#1a1f2b;--line:#222836;--text:#e8ebf2;--mute:#8b93a7;--red:#ff3b3b}
+					*{box-sizing:border-box}
+					body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Segoe UI,Roboto,sans-serif}
+					header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid var(--line);gap:12px}
+					.logo{font-size:24px;font-weight:900;letter-spacing:1px}.logo span{color:var(--red)}
+					button{cursor:pointer;font:inherit}
+					.ghost{background:none;border:1px solid var(--line);color:var(--mute);padding:6px 12px;border-radius:8px}
+					.ghost:hover{color:var(--text);border-color:var(--mute)}
+					.go{background:var(--red);border:0;color:#fff;padding:8px 16px;border-radius:8px;font-weight:700}
+					.danger{background:none;border:1px solid #5a1d1d;color:#ff6b6b;padding:8px 14px;border-radius:8px;font-weight:700}
+					.danger:hover{background:#2a1214}
+					.tabs{display:flex;gap:8px;padding:16px 24px;overflow-x:auto}
+					.tab{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);color:var(--mute);padding:10px 16px;border-radius:10px;white-space:nowrap;font-weight:600}
+					.tab.on{color:#fff;border-color:var(--red);background:#2a1214}
+					.mode-icon{width:20px;height:20px;object-fit:contain;flex:0 0 auto}
+					.mode-icon.fallback{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;font-size:11px;font-weight:800;color:var(--mute)}
+					main{max-width:1000px;margin:0 auto;padding:0 24px 60px}
+					input,select{background:#0e1118;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+					.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+					.filters input{flex:1;min-width:180px}
+					.podium{display:flex;gap:12px;align-items:flex-end;justify-content:center;margin:8px 0 20px}
+					.pod{flex:1;max-width:240px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;cursor:pointer;transition:.15s}
+					.pod:hover{transform:translateY(-3px);border-color:var(--red)}
+					.pod img{width:64px;height:64px;border-radius:8px;image-rendering:pixelated;background:#222}
+					.pod .n{font-weight:800;margin-top:6px}.pod .s{color:var(--mute);font-size:12px}
+					.pod.p1{padding-bottom:30px;border-color:#ffd54a}.pod.p2{padding-bottom:18px}.pod.p3{padding-bottom:10px}
+					.medal{font-size:22px;font-weight:900}
+					.p1 .medal{color:#ffd54a}.p2 .medal{color:#cfd6e4}.p3 .medal{color:#d98b4a}
+					table{width:100%;border-collapse:separate;border-spacing:0 8px}
+					th{color:var(--mute);font-size:12px;text-align:left;padding:0 12px;text-transform:uppercase}
+					tbody tr{cursor:pointer}
+					td{background:var(--card);padding:12px;vertical-align:middle}
+					tbody tr:hover td{background:var(--card2)}
+					td:first-child{border-radius:10px 0 0 10px;width:56px;font-weight:800;text-align:center}
+					td:last-child{border-radius:0 10px 10px 0}
+					tr.r1 td:first-child{color:#ffd54a}tr.r2 td:first-child{color:#cfd6e4}tr.r3 td:first-child{color:#d98b4a}
+					.pl{display:flex;align-items:center;gap:12px;font-weight:700}
+					.pl img{width:40px;height:40px;border-radius:6px;background:#222;image-rendering:pixelated}
+					.title{font-size:12px;font-weight:600}
+					.pts{color:var(--mute);font-size:12px;font-weight:500}
+					.region{font-weight:700;font-size:12px;padding:4px 8px;border-radius:6px;background:#1d2433}
+					.badges{display:flex;gap:6px;flex-wrap:wrap}
+					.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;border:1px solid var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+					.badge .mode-icon{width:16px;height:16px}
+					.badge.ret{opacity:.7;border-style:dashed}
+					.empty{text-align:center;color:var(--mute);padding:40px}
+					.del{background:none;border:0;color:var(--mute);font-size:16px}.del:hover{color:var(--red)}
+					#admin{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+					#admin.show{display:block}
+					#admin h4{margin:12px 0 8px;color:var(--mute);font-size:12px;text-transform:uppercase}
+					#admin h4:first-child{margin-top:0}
+					.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+					#playerForm input{flex:1;min-width:220px}
+					#playerForm select{min-width:150px}
+					.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+					.overlay.show{display:flex}
+					.mbox{background:#111722;border:1px solid var(--line);border-radius:20px;width:100%;max-width:420px;max-height:92vh;overflow:auto;padding:28px 24px;position:relative}
+					.mx{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;background:#1d2433;border:0;color:var(--mute);font-size:18px}
+					.mx:hover{color:#fff}
+					.pf{text-align:center}
+					.pf .av{width:104px;height:104px;border-radius:50%;border:3px solid #e5b93c;background:#1a2030;margin:0 auto 10px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+					.pf .av img{height:128px;image-rendering:pixelated;margin-bottom:-14px}
+					.pf h2{margin:0 0 10px;font-size:24px}
+					.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;font-weight:700;background:color-mix(in srgb,var(--c) 18%,#111722);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+					.reg{margin:14px 0 10px;color:#4a5469;font-weight:800;font-size:18px}
+					.link{display:inline-flex;gap:8px;align-items:center;background:#1a2030;border:1px solid var(--line);color:var(--mute);text-decoration:none;padding:8px 16px;border-radius:10px;font-size:13px}
+					.link:hover{color:#fff}
+					.sec{text-align:left;margin:22px 0 8px;color:#8d98b3;font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.5px}
+					.pos{display:flex;align-items:center;background:#0e131d;border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:left}
+					.posn{background:#e5b93c;color:#111;font-weight:900;font-style:italic;font-size:26px;padding:10px 26px 10px 16px;clip-path:polygon(0 0,100% 0,85% 100%,0 100%)}
+					.post{padding:0 14px;font-weight:800}.post span{color:var(--mute);font-weight:500;font-size:14px}
+					.tiers{display:flex;flex-wrap:wrap;gap:14px 10px;background:#0e131d;border:1px solid var(--line);border-radius:10px;padding:14px;justify-content:flex-start}
+					.tc{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:52px}
+					.ic{width:38px;height:38px;border-radius:50%;background:#1a2030;display:flex;align-items:center;justify-content:center;border:1px solid var(--line)}
+					.ic .mode-icon{width:24px;height:24px}
+					.tc.ret .ic{border-style:dashed;opacity:.8}
+					.tl{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;color:var(--c,#8b93a7);background:color-mix(in srgb,var(--c,#8b93a7) 18%,#111722);white-space:nowrap}
+					.edit{text-align:left;margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+					.edit .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+					.edit label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+					.edit .rcb{display:flex;flex-direction:row;align-items:center;gap:6px}
+					.edit .acts{display:flex;gap:8px;justify-content:space-between;margin-top:10px}
+					#login .mbox{max-width:340px}
+					#login h3{margin:0 0 14px}
+					#pw{width:100%;margin-bottom:8px}
+					#pwErr{color:#ff6b6b;font-size:13px;min-height:18px;margin-bottom:8px}
+					.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:20}
+					footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
+					.skin-fallback{display:inline-flex;align-items:center;justify-content:center;background:#2a3142;color:#8b93a7;font-weight:800;border-radius:6px;flex:0 0 auto}
+					@media(max-width:640px){.hide-m{display:none}}
+				</style>
+			</head>
+	<body>
+		<header>
+			<div class="logo">
+				REC<span>CREW</span>
+			</div>
+			<button class="ghost" id="loginBtn">Login</button>
+		</header>
+
+		<div class="tabs" id="tabs"></div>
+
+		<main>
+			<div id="admin">
+				<h4>Add player</h4>
+				<form id="playerForm" class="row">
+					<input id="pName" type="text" placeholder="Minecraft username" autocomplete="off" required="" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" title="3-16 letters, numbers, or underscores.">
+						<input id="pSkin" type="text" placeholder="Skin username or UUID (optional)" autocomplete="off">
+							<select id="pRegion" aria-label="Player region">
+								<option value="">No region</option>
+								<option value="NA">North America</option>
+								<option value="EU">Europe</option>
+								<option value="AS">Asia</option>
+								<option value="SA">South America</option>
+								<option value="OC">Oceania</option>
+								<option value="AF">Africa</option>
+							</select>
+							<button class="go" type="submit">Add player</button>
+						</form>
+				<h4>Gamemodes</h4>
+				<div class="row">
+					<input id="mName" placeholder="New gamemode name">
+						<button class="go" id="addMode">Add gamemode</button>
+						<select id="rmMode"></select>
+						<button class="ghost" id="removeMode">Remove</button>
+					</div>
+				<h4>Data</h4>
+				<div class="row">
+					<button class="go" id="copyCode" type="button">Copy as code</button>
+					<button class="ghost" id="exportBtn">Export JSON</button>
+					<button class="ghost" id="importBtn">Import JSON</button>
+					<input type="file" id="importFile" accept=".json" style="display:none">
+						<button class="ghost" id="resetData" type="button">Reset all</button>
+					</div>
+				<div class="pts">Edit players by clicking them. When you're done, click "Copy as code", paste it over const DEFAULT in your code, and upload the file.</div>
+			</div>
+
+			<div class="filters">
+				<input id="search" placeholder="Search player...">
+					<select id="regionFilter"></select>
+				</div>
+
+			<div class="podium" id="podium"></div>
+
+			<table>
+				<thead>
+					<tr>
+						<th>#</th>
+						<th>Player</th>
+						<th class="hide-m">Region</th>
+						<th>Tiers</th>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody id="body"></tbody>
+			</table>
+		</main>
+
+		<div class="overlay" id="modal">
+			<div class="mbox">
+				<button class="mx" id="mclose">✕</button>
+				<div id="mcontent"></div>
+			</div>
+		</div>
+
+		<div class="overlay" id="login">
+			<div class="mbox">
+				<button class="mx" id="lclose">✕</button>
+				<h3>Login</h3>
+				<input id="pw" type="password" placeholder="Password" autocomplete="off">
+					<div id="pwErr"></div>
+					<button class="go" id="pwGo" style="width:100%">Login</button>
+				</div>
+		</div>
+
+		<div class="toast" id="toast"></div>
+		<footer>Rec Crew &copy; 2026</footer>
+
+		<script>
+			// =====================  SETTINGS  =====================
+			// Leave both empty = simple mode (data comes from DEFAULT below, password is checked in the code).
+			// Fill both in to switch back to the Supabase shared database.
+			const SB_URL = "";
+			const SB_KEY = "";
+			const SB_EMAIL = "admin@reccrew.com";
+
+			const PASS_HASH = 781746006;
+			function hashPw(s){ let x = 5381; for (const c of s) x = ((x * 33) ^ c.charCodeAt(0)) >>> 0; return x; }
+			// =======================================================
+
+			const API = SB_URL.replace(/\/+$/, "");
+			const REMOTE = !!(API && SB_KEY);
+
+			const TIERS = ["HT1","LT1","HT2","LT2","HT3","LT3","HT4","LT4","HT5","LT5"];
+			const POINTS = {HT1:60,LT1:45,HT2:30,LT2:20,HT3:10,LT3:6,HT4:4,LT4:3,HT5:2,LT5:1};
+			const COLORS = {1:"#ffd54a",2:"#c9d1e0",3:"#d98b4a",4:"#6fb7ff",5:"#644117"};
+			const RANKS = [
+			{min:400,name:"the reccrewer",c:"#ffd54a"},
+			{min:250,name:"reccrew Master",c:"#ffd54a"},
+			{min:100,name:"reccrew dude",c:"#c77dff"},
+			{min:50,name:"reccrew Specialist",c:"#6fb7ff"},
+			{min:20,name:"reccrew pussy",c:"#5fd38d"},
+			{min:10,name:"reccrew bum",c:"#c9d1e0"},
+			{min:0,name:"reccrew wtf are you here",c:"#8b93a7"}
+			];
+			const REGIONS = {NA:"North America",EU:"Europe",AS:"Asia",SA:"South America",OC:"Oceania",AF:"Africa"};
+
+			// ---- gamemode icons (keys are lowercase gamemode names) ----
+			const svgIcon = s => "data:image/svg+xml;utf8," + encodeURIComponent(s);
+			const MODE_ICONS = {
+			// MCTiers
+			vanilla:"https://mctiers.net/tier_icons/vanilla.svg",
+			uhc:"https://mctiers.net/tier_icons/uhc.svg",
+			pot:"https://mctiers.net/tier_icons/pot.svg",
+			nethpot:"https://mctiers.net/tier_icons/nethop.svg",
+			smp:"https://mctiers.net/tier_icons/smp.svg",
+			sword:"https://mctiers.net/tier_icons/sword.svg",
+			axe:"https://mctiers.net/tier_icons/axe.svg",
+			mace:"https://mctiers.net/tier_icons/mace.svg",
+			spear:"https://mctiers.net/tier_icons/spear.png",
+			// SubTiers
+			"dia smp":"https://subtiers.net/assets/dia_smp-20261119.svg",
+			"diamond smp":"https://subtiers.net/assets/dia_smp-20261119.svg",
+			"diamond vanilla":"https://subtiers.net/assets/dia_crystal-20261119.svg",
+			creeper:"https://subtiers.net/assets/creeper-2cbc5b3a.svg",
+			"speed sword":"https://subtiers.net/assets/speed-116175c6.svg",
+			speed:"https://subtiers.net/assets/speed-116175c6.svg",
+			ogv:"https://subtiers.net/assets/og_vanilla-20261119.svg",
+			"og vanilla":"https://subtiers.net/assets/og_vanilla-20261119.svg",
+			cart:"https://subtiers.net/assets/minecart-20261119.svg",
+			minecart:"https://subtiers.net/assets/minecart-20261119.svg",
+			bow:"https://subtiers.net/assets/bow-0b52585f.svg",
+			trident:"https://subtiers.net/assets/trident-20261119.svg",
+			debuff:"https://subtiers.net/assets/debuff-20261119.svg",
+			elytra:"https://subtiers.net/assets/elytra-20261119.svg",
+			manhunt:"https://subtiers.net/assets/manhunt-20261119.svg",
+			bed:"https://subtiers.net/assets/bed-20261119.svg",
+			// drawn in the code
+			"shieldless uhc": svgIcon(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>
+				<rect x='4' y='4' width='24' height='24' fill='#ffd54a' stroke='#a87a14' stroke-width='1.5'/>
+				<rect x='4' y='4' width='24' height='8' fill='#c9962b'/>
+				<rect x='8' y='15' width='5' height='4' fill='#7a5200'/>
+				<rect x='19' y='15' width='5' height='4' fill='#7a5200'/>
+				<rect x='12' y='22' width='8' height='2' fill='#c9962b'/>
+			</svg>`),
+			crystal: svgIcon(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>
+				<polygon points='16,2 26,12 16,30 6,12' fill='#9b4fd6'/>
+				<polygon points='16,2 26,12 16,12' fill='#e5b8ff'/>
+				<polygon points='16,2 6,12 16,12' fill='#c77dff'/>
+			</svg>`)
+			};
+
+			const KEY = "recCrewTierlistV5";
+			const DEFAULT = {
+			rev:1797800686409,
+			modes:["Sword","Axe","Pot","NethPot","Dia SMP","UHC","Shieldless UHC","Speed Sword","Creeper","OGV","Crystal"],
+			players:[
+			{"id":1,"name":"imjayden","region":"EU","tiers":{"Sword":"HT1","Pot":"HT1","Speed Sword":"HT1","Shieldless UHC":"HT1","OGV":"HT2","Creeper":"LT2","Axe":"HT1","NethPot":"HT1","Dia SMP":"LT1","UHC":"LT1"},"retired":{"Axe":true,"NethPot":true,"Dia SMP":true,"UHC":true},"skinId":""},
+			{"id":2,"name":"cart9","region":"EU","tiers":{"Creeper":"LT1","Dia SMP":"HT3","Shieldless UHC":"LT3"},"retired":{"Creeper":true},"skinId":""},
+			{"id":3,"name":"Vdex_","region":"EU","tiers":{"OGV":"LT3","Shieldless UHC":"LT4","Axe":"HT1","Sword":"HT2","Dia SMP":"HT2"},"retired":{"Axe":true,"Sword":true,"Dia SMP":true},"skinId":""},
+			{"id":4,"name":"napolju","region":"EU","tiers":{"Sword":"HT2","Axe":"HT2","NethPot":"LT2","Shieldless UHC":"LT2","Pot":"LT2"},"retired":{},"skinId":""},
+			{"id":5,"name":"wander123ya","region":"NA","tiers":{"Creeper":"LT1","Shieldless UHC":"HT3","Sword":"LT3","Speed Sword":"LT3","Axe":"HT4","Pot":"HT4","NethPot":"LT4","UHC":"LT4"},"retired":{},"skinId":""},
+			{"id":6,"name":"Smxkey__","region":"EU","tiers":{"NethPot":"HT1","Creeper":"HT1","Axe":"HT1","Pot":"HT2","Shieldless UHC":"HT2","Dia SMP":"LT2","Sword":"LT2","UHC":"HT3"},"retired":{},"skinId":""},
+			{"id":7,"name":"hinibini","region":"EU","tiers":{"Axe":"LT3","Pot":"LT4","Sword":"HT5","Crystal":"LT5"},"retired":{},"skinId":""},
+			{"id":8,"name":"Bertil360","region":"EU","tiers":{"Dia SMP":"HT1","Axe":"HT2","UHC":"LT2","Pot":"HT3","Shieldless UHC":"LT3"},"retired":{},"skinId":""},
+			{"id":9,"name":"nosleepleak","region":"NA","tiers":{"Dia SMP":"LT4","Sword":"HT5","NethPot":"HT5","Axe":"LT2"},"retired":{"Axe":true},"skinId":""},
+			{"id":10,"name":"Axelbtww","region":"NA","tiers":{"UHC":"HT3","Dia SMP":"HT3","Sword":"HT3","Shieldless UHC":"HT3","Creeper":"HT3","Crystal":"LT3","Axe":"LT2"},"retired":{},"skinId":"Axelbtww"},
+			{"id":11,"name":"canvisje","region":"NA","tiers":{"Sword":"HT5"},"retired":{},"skinId":""},
+			{"id":12,"name":"Simon_FangboneYT","region":"NA","tiers":{"NethPot":"LT4","Axe":"LT1"},"retired":{"Axe":true},"skinId":""},
+			{"id":13,"name":"SirAli","region":"NA","tiers":{"OGV":"LT2","Sword":"LT2","Shieldless UHC":"LT2"},"retired":{"Sword":true,"Shieldless UHC":true},"skinId":""},
+			{"id":14,"name":"6CrossedMarco","region":"NA","tiers":{"Crystal":"HT1","Dia SMP":"LT3","Sword":"HT4","Speed Sword":"LT4","Axe":"LT2"},"retired":{"Axe":true},"skinId":""},
+			{"id":15,"name":"wolfcereal","region":"EU","tiers":{"Sword":"LT1","Axe":"LT1","NethPot":"LT1","Speed Sword":"LT1","Shieldless UHC":"LT1","Pot":"HT2","Creeper":"HT3","OGV":"HT3","Dia SMP":"HT2"},"retired":{"Dia SMP":true},"skinId":""},
+			{"id":16,"name":"2Quro","region":"NA","tiers":{"Crystal":"HT3","Dia SMP":"HT4","Sword":"LT3","Shieldless UHC":"LT4"},"retired":{},"skinId":""}
+			]
+			};
+			
+			function clone(o){ return JSON.parse(JSON.stringify(o)); }
+			function normalize(){
+			if (!state || !Array.isArray(state.modes) || !state.modes.every(m => typeof m === "string") || !Array.isArray(state.players) || !state.players.every(p => p && typeof p === "object" && !Array.isArray(p))) state = clone(DEFAULT);
+			const renames = {"SMP":"Dia SMP"};
+			state.modes = [...new Set(state.modes.map(m => renames[m] || m))];
+			state.players.forEach(p => {
+			if (!p.tiers || typeof p.tiers !== "object" || Array.isArray(p.tiers)) p.tiers = {};
+			if (!p.retired || typeof p.retired !== "object" || Array.isArray(p.retired)) p.retired = {};
+			if (typeof p.skinId !== "string") p.skinId = "";
+			Object.keys(renames).forEach(o => {
+			const n = renames[o];
+			if (p.tiers[o] !== undefined) { if (p.tiers[n] === undefined) p.tiers[n] = p.tiers[o]; delete p.tiers[o]; }
+			if (p.retired[o] !== undefined) { if (p.retired[n] === undefined) p.retired[n] = p.retired[o]; delete p.retired[o]; }
+			});
+			});
+			}
+
+			// ---- state + login session ----
+			let state, mode = "Overall", authed = false, openId = null, loading = REMOTE;
+			let token = "", refreshTok = "";
+			try {
+			if (REMOTE) { token = sessionStorage.getItem("rcTok") || ""; refreshTok = sessionStorage.getItem("rcRef") || ""; authed = !!token; }
+			else authed = sessionStorage.getItem("rcAuth") === "1";
+			} catch (e) {}
+			if (REMOTE) state = {modes:[], players:[]};
+			else {
+			try {
+			const saved = JSON.parse(localStorage.getItem(KEY));
+			state = (saved && saved.rev === DEFAULT.rev) ? saved : clone(DEFAULT);
+			} catch (e) { state = clone(DEFAULT); }
+			}
+			normalize();
+
+			// ---- saving ----
+			let saveTimer;
+			function save(){
+			try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+			if (REMOTE) { clearTimeout(saveTimer); saveTimer = setTimeout(() => pushRemote(false), 500); }
+			return true;
+			}
+			function setTokens(a, r){
+			token = a || ""; refreshTok = r || "";
+			try {
+			if (token) { sessionStorage.setItem("rcTok", token); sessionStorage.setItem("rcRef", refreshTok); }
+			else { sessionStorage.removeItem("rcTok"); sessionStorage.removeItem("rcRef"); }
+			} catch (e) {}
+			}
+			async function refreshAuth(){
+			if (!refreshTok) return false;
+			try {
+			const r = await fetch(API + "/auth/v1/token?grant_type=refresh_token", {method:"POST", headers:{apikey:SB_KEY, "Content-Type":"application/json"}, body: JSON.stringify({refresh_token: refreshTok})});
+			const d = await r.json();
+			if (!r.ok || !d.access_token) return false;
+			setTokens(d.access_token, d.refresh_token);
+			return true;
+			} catch (e) { return false; }
+			}
+			function forceLogout(msg){
+			authed = false; setTokens("", ""); closeModal(); render(); toast(msg);
+			}
+			async function pushRemote(retried){
+			if (!REMOTE || !token) return;
+			try {
+			const r = await fetch(API + "/rest/v1/tierlist?id=eq.1", {
+			method: "PATCH",
+			headers: {apikey: SB_KEY, Authorization: "Bearer " + token, "Content-Type": "application/json", Prefer: "return=representation"},
+			body: JSON.stringify({data: state})
+			});
+			if (r.status === 401 || r.status === 403) {
+			if (!retried && await refreshAuth()) return pushRemote(true);
+			forceLogout("Session expired - log in again"); return;
+			}
+			if (!r.ok) throw new Error("save " + r.status);
+			const rows = await r.json();
+			if (!rows.length) toast("Save didn't go through - check the SQL setup");
+			} catch (e) { toast("Couldn't save to the server"); }
+			}
+			async function loadRemote(){
+			const r = await fetch(API + "/rest/v1/tierlist?id=eq.1&select=data&t=" + Date.now(), {headers: {apikey: SB_KEY}, cache: "no-store"});
+			if (!r.ok) throw new Error("load " + r.status);
+			const rows = await r.json();
+			const d = rows[0] && rows[0].data;
+			return d && Array.isArray(d.players) && Array.isArray(d.modes) ? d : null;
+			}
+			async function syncFromServer(first){
+			try {
+			const d = await loadRemote();
+			if (d) state = d; else if (first) state = clone(DEFAULT);
+			} catch (e) {
+			if (!first) return;
+			try { state = JSON.parse(localStorage.getItem(KEY)) || clone(DEFAULT); } catch (e2) { state = clone(DEFAULT); }
+			toast("Couldn't reach the server - showing a saved copy");
+			}
+			loading = false; normalize(); render();
+			}
+
+			// ---- helpers ----
+			const $ = id => document.getElementById(id);
+			const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+			const total = p => Object.values(p.tiers).reduce((s,t) => s + (POINTS[t]||0), 0);
+			const rankOf = pts => RANKS.find(r => pts >= r.min);
+			const regionName = r => REGIONS[r] || r || "No region";
+			const isRet = (p, m) => !!(p.retired && p.retired[m]);
+			// best tiers first, retired tiers last
+			const sortedModes = p => Object.keys(p.tiers).sort((a, b) => {
+			const ra = isRet(p, a) ? 1 : 0, rb = isRet(p, b) ? 1 : 0;
+			if (ra !== rb) return ra - rb;
+			const d = TIERS.indexOf(p.tiers[a]) - TIERS.indexOf(p.tiers[b]);
+			return d || state.modes.indexOf(a) - state.modes.indexOf(b);
+			});
+			const validSkinId = v => !v || /^[A-Za-z0-9_]{3,16}$/.test(v) || /^[0-9a-f]{32}$/i.test(v) || /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v);
+			const skinKey = p => (p.skinId || "").trim() || p.name;
+			const skinImage = (p, size, type) => {
+			const id = encodeURIComponent(skinKey(p));
+			const primary = type === "body" ? `https://mc-heads.net/body/${id}/${size}` : `https://mc-heads.net/avatar/${id}/${size}`;
+			const fallback = type === "body" ? `https://minotar.net/armor/bust/${id}/${size}.png` : `https://minotar.net/helm/${id}/${size}.png`;
+			return `<img class="player-skin" src="${primary}" data-fallback="${fallback}" alt="${esc(p.name)} skin" loading="lazy" referrerpolicy="no-referrer">
+				`;
+				};
+				const bindSkinFallbacks = root => {
+				root.querySelectorAll("img.player-skin").forEach(img => {
+				img.onerror = () => {
+				if (img.dataset.fallback) { const f = img.dataset.fallback; delete img.dataset.fallback; img.src = f; }
+				else {
+				const sp = document.createElement("span");
+				sp.className = "skin-fallback";
+				sp.textContent = (img.alt || "?").charAt(0).toUpperCase();
+				const size = img.closest(".av") ? 80 : (img.clientWidth || 40);
+				sp.style.width = size + "px"; sp.style.height = size + "px";
+				img.replaceWith(sp);
+				}
+				};
+				});
+				};
+				const modeIcon = m => {
+				const letter = esc(m.charAt(0).toUpperCase());
+				const src = MODE_ICONS[m.toLowerCase()];
+				if (!src) return `<span class="mode-icon fallback">${letter}</span>`;
+				return `<img class="mode-icon" src="${src}" data-label="${letter}" alt="" aria-hidden="true">
+					`;
+					};
+					const bindModeIconFallbacks = root => {
+					root.querySelectorAll("img.mode-icon").forEach(img => {
+					img.onerror = () => {
+					const f = document.createElement("span");
+					f.className = "mode-icon fallback"; f.textContent = img.dataset.label;
+					img.replaceWith(f);
+					};
+					});
+					};
+					const badge = (m, t, ret) => `<span class="badge${ret ? " ret" : ""}" style="--c:${COLORS[t[2]]}">${modeIcon(m)}${esc(m)}: ${t}${ret ? " (R)" : ""}</span>`;
+
+					function toast(msg){
+					const t = $("toast"); t.textContent = msg; t.style.display = "block";
+					clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = "none"; }, 2600);
+					}
+
+					function ranked(){
+					const list = mode === "Overall"
+					? state.players.map(p => ({p, score: total(p)}))
+					: state.players.filter(p => p.tiers[mode]).map(p => ({p, score: POINTS[p.tiers[mode]]}));
+					list.sort((a,b) => b.score - a.score || a.p.name.localeCompare(b.p.name));
+					list.forEach((x,i) => { x.rank = i+1; });
+					return list;
+					}
+
+					function render(){
+					const modes = ["Overall"].concat(state.modes);
+					if (!modes.includes(mode)) mode = "Overall";
+					$("tabs").innerHTML = modes.map(m => `<button class="tab ${m===mode?"on":""}" data-m="${esc(m)}">${m==="Overall" ? "" : modeIcon(m)}${esc(m)}</button>`).join("");
+					bindModeIconFallbacks($("tabs"));
+					document.querySelectorAll(".tab").forEach(b => { b.onclick = () => { mode = b.dataset.m; render(); }; });
+
+					$("loginBtn").textContent = authed ? "Logout" : "Login";
+					$("admin").classList.toggle("show", authed);
+
+					const regions = [...new Set(state.players.map(p => p.region).filter(Boolean))].sort();
+					const cur = $("regionFilter").value || "ALL";
+					let ro = `<option value="ALL">All regions</option>`;
+					regions.forEach(r => { ro += `<option value="${esc(r)}" ${r===cur?"selected":""}>${esc(regionName(r))}</option>`; });
+					$("regionFilter").innerHTML = ro;
+
+					const full = ranked();
+					const q = $("search").value.trim().toLowerCase();
+					const rf = $("regionFilter").value;
+					const list = full.filter(x => (!q || x.p.name.toLowerCase().includes(q)) && (rf==="ALL" || x.p.region===rf));
+
+					const filtering = q || rf !== "ALL";
+					let pod = "";
+					if (!filtering && full.length >= 3) {
+					pod = [full[1], full[0], full[2]].map(x => `
+					<div class="pod p${x.rank}" data-id="${x.p.id}">
+						<div class="medal">#${x.rank}</div>
+						${skinImage(x.p,64,"avatar")}
+						<div class="n">${esc(x.p.name)}</div>
+						<div class="s">${x.score} points</div>
+					</div>`).join("");
+					}
+					$("podium").innerHTML = pod;
+					bindSkinFallbacks($("podium"));
+
+					let rows = "";
+					list.forEach(x => {
+					const p = x.p, r = rankOf(total(p));
+					const badges = mode === "Overall"
+					? sortedModes(p).map(m => badge(m, p.tiers[m], isRet(p, m))).join("")
+					: badge(mode, p.tiers[mode], isRet(p, mode));
+					const rc = x.rank <= 3 ? ("r" + x.rank) : "";
+					const delBtn = authed ? `<button class="del" data-del="${p.id}" title="Remove player">✕</button>` : "";
+					rows += `<tr data-id="${p.id}" class="${rc}">
+						<td>${x.rank}</td>
+						<td>
+							<div class="pl">
+								${skinImage(p,40,"avatar")}
+								<div>
+									${esc(p.name)}
+									<div class="title" style="color:${r.c}">${r.name}</div>
+									<div class="pts">${x.score} points</div>
+								</div>
+							</div>
+						</td>
+						<td class="hide-m">
+							<span class="region">${esc(p.region || "-")}</span>
+						</td>
+						<td>
+							<div class="badges">${badges}</div>
+						</td>
+						<td>${delBtn}</td>
+					</tr>`;
+					});
+					$("body").innerHTML = rows || `<tr>
+						<td colspan="5" class="empty">${loading ? "Loading..." : "No players found."}</td>
+					</tr>`;
+					bindModeIconFallbacks($("body"));
+					bindSkinFallbacks($("body"));
+
+					document.querySelectorAll("#body tr[data-id]").forEach(tr => {
+					tr.onclick = e => { if (e.target.closest(".del")) return; openProfile(+tr.dataset.id); };
+					});
+					document.querySelectorAll(".pod").forEach(el => { el.onclick = () => openProfile(+el.dataset.id); });
+					document.querySelectorAll(".del").forEach(b => { b.onclick = () => removePlayer(+b.dataset.del); });
+					$("rmMode").innerHTML = state.modes.map(m => `<option>${esc(m)}</option>`).join("");
+					}
+
+					function removePlayer(id){
+					if (!authed) return;
+					const p = state.players.find(x => x.id === id); if (!p) return;
+					if (!confirm("Remove " + p.name + "?")) return;
+					state.players = state.players.filter(x => x.id !== id);
+					save(); closeModal(); render(); toast("Player removed");
+					}
+
+					function openProfile(id){
+					const p = state.players.find(x => x.id === id); if (!p) return;
+					openId = id;
+					const pts = total(p), r = rankOf(pts);
+					const overall = [...state.players].sort((a,b) => total(b) - total(a) || a.name.localeCompare(b.name));
+					const pos = overall.findIndex(x => x.id === id) + 1;
+
+					let tiers = "";
+					sortedModes(p).filter(m => state.modes.includes(m)).forEach(m => {
+					const t = p.tiers[m];
+					const ret = isRet(p, m);
+					const tip = m + ": " + t + " (" + POINTS[t] + " pts)" + (ret ? " - retired" : "");
+					tiers += `<div class="tc${ret ? " ret" : ""}" title="${esc(tip)}">
+						<div class="ic">${modeIcon(m)}</div>
+						<div class="tl" style="--c:${COLORS[t[2]]}">${t}${ret ? " (R)" : ""}</div>
+					</div>`;
+					});
+
+					let editHtml = "";
+					if (authed) {
+					let selects = "";
+					state.modes.forEach(m => {
+					let opts = `<option value="">-</option>`;
+					TIERS.forEach(t => { opts += `<option value="${t}" ${p.tiers[m]===t ? "selected" : ""}>${t}</option>`; });
+					const checked = isRet(p, m) ? "checked" : "";
+					selects += `<label>
+						${esc(m)}
+						<select data-em="${esc(m)}">${opts}</select>
+						<span class="rcb">
+							<input type="checkbox" data-er="${esc(m)}" ${checked}> Retired
+						</span>
+					</label>`;
+					});
+					editHtml = `<div class="edit">
+						<div class="sec" style="margin-top:0;font-size:14px">Edit player</div>
+						<div class="g">
+							<label>
+								Username<input id="eName" value="${esc(p.name)}">
+							</label>
+							<label>
+								Region<input id="eRegion" value="${esc(p.region || "")}">
+							</label>
+							<label>
+								Skin username or UUID<input id="eSkin" value="${esc(p.skinId || "")}" placeholder="Use if skin loads incorrectly">
+							</label>
+							${selects}
+						</div>
+						<div class="acts">
+							<button class="danger" id="eDel">Remove player</button>
+							<button class="go" id="eSave">Save changes</button>
+						</div>
+					</div>`;
+					}
+
+					const emptyMsg = "<span class='pts'>No tiers yet</span>";
+					$("mcontent").innerHTML = `<div class="pf">
+						<div class="av">${skinImage(p,128,"body")}</div>
+						<h2>${esc(p.name)}</h2>
+						<div class="pill" style="--c:${r.c}">◆ ${r.name}</div>
+						<div class="reg">${esc(regionName(p.region))}</div>
+						<a class="link" href="https://namemc.com/profile/${encodeURIComponent(p.name)}" target="_blank" rel="noopener">NameMC ↗</a>
+						<div class="sec">Position</div>
+						<div class="pos">
+							<div class="posn">${pos ? pos + "." : "-"}</div>
+							<div class="post">
+								🏆 OVERALL <span>(${pts} points)</span>
+							</div>
+						</div>
+						<div class="sec">Tiers</div>
+						<div class="tiers">${tiers || emptyMsg}</div>
+						${editHtml}
+					</div>`;
+					bindModeIconFallbacks($("mcontent"));
+					bindSkinFallbacks($("mcontent"));
+					$("modal").classList.add("show");
+
+					if (authed) {
+					$("eDel").onclick = () => removePlayer(id);
+					$("eSave").onclick = () => {
+					const nm = $("eName").value.trim();
+					const skinId = $("eSkin").value.trim();
+					if (!/^[A-Za-z0-9_]{3,16}$/.test(nm)) { toast("Enter a valid Minecraft username (3-16 letters, numbers, or underscores)"); return; }
+					if (!validSkinId(skinId)) { toast("Skin ID must be a Minecraft username or UUID"); return; }
+					if (state.players.some(x => x.id !== id && x.name.toLowerCase() === nm.toLowerCase())) { toast("That name is taken"); return; }
+					p.name = nm; p.skinId = skinId;
+					p.region = $("eRegion").value.trim().toUpperCase();
+					p.retired = {};
+					document.querySelectorAll("[data-em]").forEach(s => {
+					if (s.value) p.tiers[s.dataset.em] = s.value; else delete p.tiers[s.dataset.em];
+					});
+					document.querySelectorAll("[data-er]").forEach(c => {
+					if (c.checked && p.tiers[c.dataset.er]) p.retired[c.dataset.er] = true;
+					});
+					save(); render(); openProfile(id); toast("Saved");
+					};
+					}
+					}
+					function closeModal(){ $("modal").classList.remove("show"); openId = null; }
+					$("mclose").onclick = closeModal;
+					$("modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+
+					// ---- login ----
+					function openLogin(){ $("pw").value = ""; $("pwErr").textContent = ""; $("login").classList.add("show"); setTimeout(() => $("pw").focus(), 50); }
+					function closeLogin(){ $("login").classList.remove("show"); }
+					async function tryLogin(){
+					const pw = $("pw").value;
+					if (!REMOTE) {
+					if (hashPw(pw) === PASS_HASH) {
+					authed = true;
+					try { sessionStorage.setItem("rcAuth", "1"); } catch (e) {}
+					closeLogin(); render(); toast("Logged in");
+					} else $("pwErr").textContent = "Wrong password";
+					return;
+					}
+					$("pwErr").textContent = "Checking...";
+					try {
+					const r = await fetch(API + "/auth/v1/token?grant_type=password", {method:"POST", headers:{apikey:SB_KEY, "Content-Type":"application/json"}, body: JSON.stringify({email: SB_EMAIL, password: pw})});
+					const d = await r.json();
+					if (!r.ok || !d.access_token) { $("pwErr").textContent = "Wrong password"; return; }
+					setTokens(d.access_token, d.refresh_token);
+					authed = true; closeLogin(); render(); toast("Logged in");
+					} catch (e) { $("pwErr").textContent = "Can't reach the server"; }
+					}
+					$("loginBtn").onclick = () => {
+					if (authed) {
+					authed = false;
+					try { sessionStorage.removeItem("rcAuth"); } catch (e) {}
+					setTokens("", "");
+					closeModal(); render(); toast("Logged out");
+					} else openLogin();
+					};
+					$("pwGo").onclick = tryLogin;
+					$("pw").onkeydown = e => { if (e.key === "Enter") tryLogin(); };
+					$("lclose").onclick = closeLogin;
+					$("login").onclick = e => { if (e.target.id === "login") closeLogin(); };
+					document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); closeLogin(); } });
+
+					$("search").oninput = render;
+					$("regionFilter").onchange = render;
+
+					// ---- admin actions ----
+					$("playerForm").onsubmit = e => {
+					e.preventDefault();
+					if (!authed) return;
+					const name = $("pName").value.trim();
+					const skinId = $("pSkin").value.trim();
+					const region = $("pRegion").value;
+					if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { toast("Enter a valid Minecraft username (3-16 letters, numbers, or underscores)"); return; }
+					if (!validSkinId(skinId)) { toast("Skin ID must be a Minecraft username or UUID"); return; }
+					if (state.players.some(p => p.name.toLowerCase() === name.toLowerCase())) { toast("That player is already on the list"); return; }
+					const id = Date.now();
+					state.players.push({id: id, name: name, skinId: skinId, region: region, tiers: {}, retired: {}});
+					save();
+					$("pName").value = ""; $("pSkin").value = ""; $("pRegion").value = "";
+					mode = "Overall"; render(); openProfile(id);
+					toast("Player added - set their tiers below");
+					};
+					$("addMode").onclick = () => {
+					if (!authed) return;
+					const m = $("mName").value.trim(); if (!m) return;
+					if (m.toLowerCase() === "overall" || state.modes.some(x => x.toLowerCase() === m.toLowerCase())) { toast("That gamemode already exists"); return; }
+					state.modes.push(m); $("mName").value = ""; save(); render(); toast("Gamemode added");
+					};
+					$("removeMode").onclick = () => {
+					if (!authed) return;
+					const m = $("rmMode").value; if (!m) return;
+					if (!confirm('Remove "' + m + '" and all its tiers?')) return;
+					state.modes = state.modes.filter(x => x !== m);
+					state.players.forEach(p => { delete p.tiers[m]; delete p.retired[m]; });
+					save(); render();
+					};
+					$("copyCode").onclick = () => {
+					const lines = state.players.map(p => "    " + JSON.stringify(p));
+					const text = "const DEFAULT = {\n  rev:" + Date.now() + ",\n  modes:" + JSON.stringify(state.modes) + ",\n  players:[\n" + lines.join(",\n") + "\n  ]\n};";
+					const ok = () => toast("Copied - paste it over const DEFAULT in your code");
+					const fallback = () => {
+					const t = document.createElement("textarea");
+					t.value = text; document.body.appendChild(t); t.select();
+					try { document.execCommand("copy"); ok(); } catch (e) { toast("Couldn't copy, use Export JSON instead"); }
+					t.remove();
+					};
+					if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+					else fallback();
+					};
+					$("exportBtn").onclick = () => {
+					const blob = new Blob([JSON.stringify(state, null, 2)], {type: "application/json"});
+					const a = document.createElement("a");
+					a.href = URL.createObjectURL(blob); a.download = "rec-crew-tierlist.json"; a.click();
+					URL.revokeObjectURL(a.href);
+					};
+					$("importBtn").onclick = () => $("importFile").click();
+					$("importFile").onchange = e => {
+					const f = e.target.files[0]; if (!f) return;
+					const r = new FileReader();
+					r.onload = () => {
+					try {
+					const d = JSON.parse(r.result);
+					const okModes = d && Array.isArray(d.modes) && d.modes.every(m => typeof m === "string" && m.trim() && m.toLowerCase() !== "overall") && new Set(d.modes.map(m => m.toLowerCase())).size === d.modes.length;
+					const okPlayers = d && Array.isArray(d.players) && d.players.every(p => p && typeof p === "object" && !Array.isArray(p) && Number.isSafeInteger(p.id) && typeof p.name === "string" && /^[A-Za-z0-9_]{3,16}$/.test(p.name) && (p.skinId == null || (typeof p.skinId === "string" && validSkinId(p.skinId))) && (p.region == null || typeof p.region === "string") && (p.tiers == null || (typeof p.tiers === "object" && !Array.isArray(p.tiers) && Object.values(p.tiers).every(t => TIERS.includes(t)))) && (p.retired == null || (typeof p.retired === "object" && !Array.isArray(p.retired) && Object.values(p.retired).every(v => typeof v === "boolean"))));
+					if (!okModes || !okPlayers) throw new Error("bad");
+					state = {rev: DEFAULT.rev, modes: d.modes, players: d.players}; normalize(); save(); render(); toast("Imported");
+					} catch (err) { toast("Invalid file"); }
+					};
+					r.readAsText(f); e.target.value = "";
+					};
+					$("resetData").onclick = () => {
+					if (!authed) { toast("Log in to reset the tier list"); return; }
+					if (!confirm("Reset all players and gamemodes to the default data? This cannot be undone.")) return;
+					state = clone(DEFAULT); normalize(); mode = "Overall";
+					$("search").value = ""; $("regionFilter").value = "ALL";
+					closeModal(); save(); render(); toast("Tier list reset to default data");
+					};
+
+					// ---- start ----
+					render();
+					if (REMOTE) {
+					syncFromServer(true);
+					setInterval(() => { if (!authed && !document.hidden) syncFromServer(false); }, 30000);
+					}
+				</script>
+	</body>
+</html>
